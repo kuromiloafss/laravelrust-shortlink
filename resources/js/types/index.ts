@@ -15,6 +15,20 @@ export type ShortLink = {
     expires_at: string | null;
     created_at: string;
     status: LinkStatus;
+    /** Ada bila shortlink ini milik WhatsApp Generator (hanya saat dimuat backend). */
+    whatsapp_link?: { id: number } | null;
+};
+
+export type WhatsappLink = {
+    id: number;
+    name: string | null;
+    country_code: string;
+    phone: string;
+    local_phone: string;
+    message: string | null;
+    whatsapp_url: string;
+    created_at: string;
+    link: ShortLink;
 };
 
 export type PaginatorLink = {

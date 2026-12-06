@@ -3,7 +3,7 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 use laravel::routing::{Action, resource};
 
-use crate::http::handlers::{dashboard, links, redirects, registrations, sessions, welcome};
+use crate::http::handlers::{dashboard, links, redirects, registrations, sessions, welcome, whatsapp_links};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -23,6 +23,9 @@ pub fn routes(route: &mut Router) {
 
         resource!(links::{index, store, edit, update, destroy})
             .middleware_for([Action::Store], Throttle::per_minute(30).bucket("links"));
+
+        resource!(whatsapp_links::{index, store, show, edit, update, destroy})
+            .middleware_for([Action::Store], Throttle::per_minute(30).bucket("whatsapp-links"));
     });
 
     route.get("/{code}", redirects::show);

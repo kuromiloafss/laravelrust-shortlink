@@ -18,6 +18,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
     let clicks: Option<i64> = owned().sum(Link::clicks).await?;
 
     let recent: Vec<LinkRow> = owned()
+        .with(Link::whatsapp_link)
         .order_by(Link::id.desc())
         .limit(5)
         .get()

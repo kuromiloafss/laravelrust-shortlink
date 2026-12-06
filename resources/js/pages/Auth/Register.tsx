@@ -61,14 +61,14 @@ export default function Register() {
                             />
                         </Field>
 
-                        <button type="submit" disabled={processing} className={primaryButtonClass}>
+                        <button type="submit" disabled={processing} className={`${primaryButtonClass} w-full`}>
                             {processing && <Spinner />}
                             {processing ? 'Memproses...' : 'Daftar'}
                         </button>
 
-                        <p className="text-center text-sm text-slate-500">
+                        <p className="text-center text-sm text-muted">
                             Sudah punya akun?{' '}
-                            <Link href="/login" className="font-medium text-indigo-600 hover:underline">
+                            <Link href="/login" className="font-bold text-ink underline-offset-4 hover:underline">
                                 Masuk
                             </Link>
                         </p>

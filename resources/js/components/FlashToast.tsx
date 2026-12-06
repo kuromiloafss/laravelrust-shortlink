@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { CircleAlert, CircleCheck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 type Toast = { kind: 'success' | 'error'; message: string };
@@ -29,24 +30,25 @@ export default function FlashToast() {
         return null;
     }
 
-    const tone =
-        toast.kind === 'success'
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-            : 'border-red-200 bg-red-50 text-red-800';
+    const Icon = toast.kind === 'success' ? CircleCheck : CircleAlert;
 
     return (
         <div
             role="status"
-            className={`fixed right-4 bottom-4 z-50 flex max-w-sm items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg ${tone}`}
+            className="fixed right-4 bottom-24 z-50 flex max-w-sm items-center gap-3 rounded-full bg-ink py-2.5 pr-3 pl-4 font-app text-sm text-white shadow-lg lg:bottom-6"
         >
+            <Icon
+                aria-hidden
+                className={`size-5 shrink-0 ${toast.kind === 'success' ? 'text-emerald-400' : 'text-red-400'}`}
+            />
             <span className="flex-1">{toast.message}</span>
             <button
                 type="button"
                 onClick={() => setToast(null)}
-                className="opacity-60 hover:opacity-100"
-                aria-label="Tutup"
+                className="grid size-7 place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
+                aria-label="Tutup notifikasi"
             >
-                ✕
+                <X aria-hidden className="size-4" />
             </button>
         </div>
     );

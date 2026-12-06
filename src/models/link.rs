@@ -1,10 +1,26 @@
 use laravel::auth::{Access, policy};
-use laravel::model::model;
+use laravel::model::{HasOne, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::models::User;
+use crate::models::{User, WhatsappLink};
+
+/// Alias yang bentrok dengan route aplikasi.
+const RESERVED_CODES: [&str; 11] = [
+    "admin",
+    "api",
+    "build",
+    "dashboard",
+    "links",
+    "login",
+    "logout",
+    "register",
+    "storage",
+    "up",
+    "whatsapp-links",
+];
 
 /// Satu shortlink: kode pendek -> URL asli, dimiliki oleh satu user.
 #[model]
@@ -20,6 +36,9 @@ pub struct Link {
     pub expires_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[has_one]
+    pub whatsapp_link: HasOne<Option<WhatsappLink>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -31,6 +50,29 @@ pub enum LinkStatus {
 }
 
 impl Link {
+    /// Alias pilihan user (setelah dicek tidak bentrok dengan route), atau kode acak 6 karakter.
+    pub async fn claim_code(alias: Option<String>) -> laravel::Result<String> {
+        let Some(alias) = alias else {
+            return Self::random_code().await;
+        };
+
+        if RESERVED_CODES.contains(&alias.to_lowercase().as_str()) {
+            invalid!(code => "Alias ini dipakai sistem, pilih alias lain.");
+        }
+
+        Ok(alias)
+    }
+
+    async fn random_code() -> laravel::Result<String> {
+        loop {
+            let candidate: String = laravel::str::random(6);
+
+            if !Self::query().filter(Self::code.eq(&candidate)).exists().await? {
+                return Ok(candidate);
+            }
+        }
+    }
+
     /// Kadaluwarsa lebih diutamakan daripada nonaktif karena tidak bisa dipulihkan dengan toggle.
     pub fn status(&self) -> LinkStatus {
         if self.is_expired() {

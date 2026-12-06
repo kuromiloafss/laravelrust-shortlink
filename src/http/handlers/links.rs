@@ -3,28 +3,15 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, ToSpan};
-use laravel::validation::{Sometimes, invalid};
+use laravel::validation::{InvalidInput, Sometimes, invalid};
 use serde::Serialize;
 
-use crate::models::{Link, LinkPolicy, LinkStatus, User};
+use crate::http::handlers::whatsapp_links;
+use crate::models::{Link, LinkPolicy, LinkStatus, User, WhatsappLink};
 
 const MAX_LIFETIME_YEARS: i64 = 5;
 
 const TIMESTAMP_LIMIT: Timestamp = Timestamp::constant(2_147_483_648, 0);
-
-/// Alias yang bentrok dengan route aplikasi.
-const RESERVED: [&str; 10] = [
-    "api",
-    "build",
-    "dashboard",
-    "links",
-    "login",
-    "logout",
-    "register",
-    "storage",
-    "up",
-    "admin",
-];
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -81,6 +68,7 @@ impl From<Link> for LinkRow {
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let links = Link::query()
         .filter(Link::user_id.eq(user.id))
+        .with(Link::whatsapp_link)
         .order_by(Link::id.desc())
         .paginate(20)
         .await?
@@ -95,44 +83,37 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     ensure_valid_expiry(form.expires_at)?;
 
-    let code = match form.code {
-        Some(alias) => {
-            if RESERVED.contains(&alias.to_lowercase().as_str()) {
-                invalid!(code => "Alias ini dipakai sistem, pilih alias lain.");
-            }
-            alias
-        }
-        None => generate_unique_code().await?,
-    };
+    let code = Link::claim_code(form.code).await?;
 
-    let created = create!(Link {
+    create!(Link {
         user_id: user.id,
         code: &code,
         url: &form.url,
         expires_at: form.expires_at,
     })
-    .await;
-
-    match created {
-        Ok(_) => {}
-        Err(error) if db::is_unique_violation(&error) => {
-            invalid!(code => "Alias sudah dipakai, pilih alias lain.");
-        }
-        Err(error) => return Err(error),
-    }
+    .await
+    .map_err(reject_taken_alias)?;
 
     inertia::flash("success", "Shortlink berhasil dibuat.")?;
 
     Ok(redirect!(index))
 }
 
-pub async fn edit(Authenticated(user): Authenticated<User>, link: Link) -> laravel::Result<Page> {
+pub async fn edit(Authenticated(user): Authenticated<User>, link: Link) -> laravel::Result<Response> {
     user.authorize(LinkPolicy::update, &link).await?;
 
-    Ok(inertia::render("Links/Edit", props! { link => LinkRow::from(link) }))
+    if let Some(whatsapp_link) = generator_of(&link).await? {
+        return Ok(redirect!(whatsapp_links::edit, &whatsapp_link).into_response());
+    }
+
+    Ok(inertia::render("Links/Edit", props! { link => LinkRow::from(link) }).into_response())
 }
 
 pub async fn update(mut link: Link, Valid(input): Valid<UpdateLink>) -> laravel::Result<Redirect> {
+    if input.url.present().is_some() && generator_of(&link).await?.is_some() {
+        invalid!(url => "Tujuan link WhatsApp diubah lewat halaman WhatsApp Generator.");
+    }
+
     if let Some(expires_at) = input.expires_at.present() {
         ensure_valid_expiry(*expires_at)?;
     }
@@ -176,13 +157,18 @@ fn ensure_valid_expiry(expires_at: Option<Timestamp>) -> laravel::Result<()> {
     Ok(())
 }
 
-async fn generate_unique_code() -> laravel::Result<String> {
-    loop {
-        let candidate: String = laravel::str::random(6);
-        let taken = Link::query().filter(Link::code.eq(&candidate)).exists().await?;
-
-        if !taken {
-            return Ok(candidate);
-        }
+/// Dua request bisa lolos aturan `unique` bersamaan; constraint database yang memutuskan.
+pub fn reject_taken_alias(error: laravel::Error) -> laravel::Error {
+    if !db::is_unique_violation(&error) {
+        return error;
     }
+
+    let mut errors = InvalidInput::new();
+    errors.add("code", "Alias sudah dipakai, pilih alias lain.");
+
+    errors.into()
+}
+
+async fn generator_of(link: &Link) -> laravel::Result<Option<WhatsappLink>> {
+    WhatsappLink::first_where(WhatsappLink::link_id.eq(link.id)).await
 }

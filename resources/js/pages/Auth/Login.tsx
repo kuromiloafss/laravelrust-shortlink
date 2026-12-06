@@ -1,6 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 
-import { Field, inputClass, primaryButtonClass, Spinner } from '../../components/ui';
+import { checkboxClass, Field, inputClass, primaryButtonClass, Spinner } from '../../components/ui';
 import GuestLayout from '../../layouts/GuestLayout';
 
 export default function Login() {
@@ -34,19 +34,19 @@ export default function Login() {
                             />
                         </Field>
 
-                        <label className="flex items-center gap-2 text-sm text-slate-600">
-                            <input type="checkbox" name="remember" value="1" className="rounded border-slate-300" />
+                        <label className="flex items-center gap-2 text-sm text-muted">
+                            <input type="checkbox" name="remember" value="1" className={checkboxClass} />
                             Ingat saya
                         </label>
 
-                        <button type="submit" disabled={processing} className={primaryButtonClass}>
+                        <button type="submit" disabled={processing} className={`${primaryButtonClass} w-full`}>
                             {processing && <Spinner />}
                             {processing ? 'Memproses...' : 'Masuk'}
                         </button>
 
-                        <p className="text-center text-sm text-slate-500">
+                        <p className="text-center text-sm text-muted">
                             Belum punya akun?{' '}
-                            <Link href="/register" className="font-medium text-indigo-600 hover:underline">
+                            <Link href="/register" className="font-bold text-ink underline-offset-4 hover:underline">
                                 Daftar
                             </Link>
                         </p>

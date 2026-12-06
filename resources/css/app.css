@@ -11,4 +11,24 @@
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+    /* RustLink app theme */
+    --font-app: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+
+    --color-canvas: #e8f1fb;
+    --color-frame: #1c1c1e;
+    --color-ink: #141416;
+    --color-muted: #6b7280;
+    --color-line: #eceff3;
+    --color-field: #f3f5f8;
+    --color-cream: #fff4d6;
+    --color-sky: #dcebfb;
+    --color-sky-strong: #a9cdf4;
+    --color-lavender: #e8e3fb;
+    --color-mint: #dcf3e6;
+    --color-butter: #fff1c9;
+    --color-positive: #15803d;
+
+    --radius-panel: 2rem;
+    --radius-frame: 2.5rem;
 }
